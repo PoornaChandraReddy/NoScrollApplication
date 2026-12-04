@@ -178,7 +178,7 @@ class NoScrollProxy(BaseHTTPRequestHandler):
                  salesforce_response = call_salesforce_api(payload)
 
             elif action == 'check_usage':
-                 payload = {
+                payload = {
                     "action": "check_usage",
                     "customerId": request_data.get("customerId")
                 }
@@ -195,7 +195,7 @@ class NoScrollProxy(BaseHTTPRequestHandler):
                  salesforce_response = call_salesforce_api(payload)
 
             elif action == 'get_summary':
-                 payload = {
+                payload = {
                     "action": "get_summary",
                     "customerId": request_data.get("customerId"),
                     "days": request_data.get("days", 3)
@@ -203,7 +203,7 @@ class NoScrollProxy(BaseHTTPRequestHandler):
                  salesforce_response = call_salesforce_api(payload)
 
             elif action == "get_customer_by_email":
-                 payload = {
+                payload = {
                     "action": "get_customer_by_email",
                     "email": request_data.get("email")
                 }
@@ -225,7 +225,7 @@ class NoScrollProxy(BaseHTTPRequestHandler):
                     "salesforce_response": salesforce_response
                 }
 
-               self.wfile.write(
+              self.wfile.write(
                     json.dumps(response_data).encode("utf-8")
                 )
 
@@ -238,7 +238,7 @@ class NoScrollProxy(BaseHTTPRequestHandler):
                     "salesforce_response": salesforce_response
                 }
 
-               self.wfile.write(
+             self.wfile.write(
                     json.dumps(response_data).encode("utf-8")
                 )
 
