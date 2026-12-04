@@ -152,92 +152,129 @@ class NoScrollProxy(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(json.dumps({"message": "Not Found"}).encode("utf-8"))            
         
-    def do_POST(self):
-        """Handle POST requests for API calls."""
-        if self.path == "/api/log-usage":
-            try:
-                content_length = int(self.headers['Content-Length'])
-                post_data = self.rfile.read(content_length)
-                request_data = json.loads(post_data.decode('utf-8'))
+    
+def do_POST(self):
+    """Handle POST requests for API calls."""
+    if self.path == "/api/log-usage":
+        try:
+            content_length = int(self.headers['Content-Length'])
+            post_data = self.rfile.read(content_length)
+            request_data = json.loads(post_data.decode('utf-8'))
 
-                action = request_data.get('action')
-                salesforce_response = None
+            action = request_data.get('action')
+            salesforce_response = None
 
-                if action == 'setup':
-                    payload = {
-                        "action": "setup",
-                        "customerName": request_data.get("customerName"),
-                        "email": request_data.get("email"),
-                        "age": request_data.get("age"),
-                        "userType": request_data.get("userType"),
-                        "socialMediaApp": request_data.get("socialMediaApp"),
-                        "childName": request_data.get("childName"),
-                        "childEmail": request_data.get("childEmail")
-                    }
-                    salesforce_response = call_salesforce_api(payload)
+            if action == 'setup':
+                payload = {
+                    "action": "setup",
+                    "customerName": request_data.get("customerName"),
+                    "email": request_data.get("email"),
+                    "age": request_data.get("age"),
+                    "userType": request_data.get("userType"),
+                    "socialMediaApp": request_data.get("socialMediaApp"),
+                    "childName": request_data.get("childName"),
+                    "childEmail": request_data.get("childEmail")
+                }
+                salesforce_response = call_salesforce_api(payload)
 
-                elif action == 'check_usage':
-                    payload = {
-                        "action": "check_usage",
-                        "customerId": request_data.get("customerId")
-                    }
-                    salesforce_response = call_salesforce_api(payload)
+            elif action == 'check_usage':
+                payload = {
+                    "action": "check_usage",
+                    "customerId": request_data.get("customerId")
+                }
+                salesforce_response = call_salesforce_api(payload)
 
-                elif action == 'log_and_set_time':
-                    payload = {
-                        "action": "log_and_set_time",
-                        "customerId": request_data.get("customerId"),
-                        "timeSpent": request_data.get("timeSpent"),
-                        "timeLimit": request_data.get("timeLimit"),
-                        "socialMediaApp": request_data.get("socialMediaApp")
-                    }
-                    salesforce_response = call_salesforce_api(payload)
-                    
-                elif action == 'get_summary':
-                    payload = {
-                        "action": "get_summary",
-                        "customerId": request_data.get("customerId"),
-                        "days": request_data.get("days", 3)
-                    }
-                    salesforce_response = call_salesforce_api(payload)
-                    
-                elif action == "get_customer_by_email":   # 👈 NEW CASE
-                    payload = {
-                        "action": "get_customer_by_email",
-                        "email": request_data.get("email")
-                    }
-                    salesforce_response = call_salesforce_api(payload)
+            elif action == 'log_and_set_time':
+                payload = {
+                    "action": "log_and_set_time",
+                    "customerId": request_data.get("customerId"),
+                    "timeSpent": request_data.get("timeSpent"),
+                    "timeLimit": request_data.get("timeLimit"),
+                    "socialMediaApp": request_data.get("socialMediaApp")
+                }
+                salesforce_response = call_salesforce_api(payload)
 
-                if salesforce_response:
-                    self._set_headers(200)
-                    response_data = {
-                        "status": "success",
-                        "message": "Request processed successfully.",
-                        "salesforce_response": salesforce_response
-                    }
-                    self.wfile.write(json.dumps(response_data).encode("utf-8"))
-                else:
-                    self._set_headers(400)
-                    self.wfile.write(json.dumps({
-                        "status": "error",
-                        "message": f"Bad Request: Invalid or missing action '{action}'"
-                    }).encode('utf-8'))
+            elif action == 'get_summary':
+                payload = {
+                    "action": "get_summary",
+                    "customerId": request_data.get("customerId"),
+                    "days": request_data.get("days", 3)
+                }
+                salesforce_response = call_salesforce_api(payload)
 
-            except json.JSONDecodeError:
-                logging.error("JSON Decode Error: Request body is not valid JSON.")
+            elif action == "get_customer_by_email":
+                payload = {
+                    "action": "get_customer_by_email",
+                    "email": request_data.get("email")
+                }
+                salesforce_response = call_salesforce_api(payload)
+
+            # ==========================================
+            # VALIDATE ACTUAL SALESFORCE RESPONSE
+            # ==========================================
+
+            if (
+                isinstance(salesforce_response, dict)
+                and salesforce_response.get("status") == "success"
+            ):
+                self._set_headers(200)
+
+                response_data = {
+                    "status": "success",
+                    "message": "Salesforce operation completed.",
+                    "salesforce_response": salesforce_response
+                }
+
+                self.wfile.write(
+                    json.dumps(response_data).encode("utf-8")
+                )
+
+            elif salesforce_response is not None:
+                self._set_headers(502)
+
+                response_data = {
+                    "status": "error",
+                    "message": "Salesforce operation failed.",
+                    "salesforce_response": salesforce_response
+                }
+
+                self.wfile.write(
+                    json.dumps(response_data).encode("utf-8")
+                )
+
+            else:
                 self._set_headers(400)
-                self.wfile.write(json.dumps({"message": "Bad Request: Invalid JSON"}).encode('utf-8'))
-            except Exception as e:
-                logging.error(f"Error processing POST request: {e}")
-                self._set_headers(500)
+
                 self.wfile.write(json.dumps({
                     "status": "error",
-                    "message": "Internal Server Error",
-                    "details": str(e)
+                    "message": f"Bad Request: Invalid or missing action '{action}'"
                 }).encode("utf-8"))
-        else:
-            self._set_headers(404)
-            self.wfile.write(json.dumps({"message": "Not Found"}).encode("utf-8"))
+
+        except json.JSONDecodeError:
+            logging.error("JSON Decode Error: Request body is not valid JSON.")
+            self._set_headers(400)
+
+            self.wfile.write(json.dumps({
+                "message": "Bad Request: Invalid JSON"
+            }).encode("utf-8"))
+
+        except Exception as e:
+            logging.error(f"Error processing POST request: {e}")
+            self._set_headers(500)
+
+            self.wfile.write(json.dumps({
+                "status": "error",
+                "message": "Internal Server Error",
+                "details": str(e)
+            }).encode("utf-8"))
+
+    else:
+        self._set_headers(404)
+
+        self.wfile.write(json.dumps({
+            "message": "Not Found"
+        }).encode("utf-8"))
+
 
 
 def run(server_class=HTTPServer, handler_class=NoScrollProxy, port=8001):
