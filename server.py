@@ -185,7 +185,7 @@ class NoScrollProxy(BaseHTTPRequestHandler):
                  salesforce_response = call_salesforce_api(payload)
 
             elif action == 'log_and_set_time':
-                  payload = {
+                 payload = {
                     "action": "log_and_set_time",
                     "customerId": request_data.get("customerId"),
                     "timeSpent": request_data.get("timeSpent"),
@@ -225,7 +225,7 @@ class NoScrollProxy(BaseHTTPRequestHandler):
                     "salesforce_response": salesforce_response
                 }
 
-                 self.wfile.write(
+                self.wfile.write(
                     json.dumps(response_data).encode("utf-8")
                 )
 
@@ -238,7 +238,7 @@ class NoScrollProxy(BaseHTTPRequestHandler):
                     "salesforce_response": salesforce_response
                 }
 
-                 self.wfile.write(
+                self.wfile.write(
                     json.dumps(response_data).encode("utf-8")
                 )
 
@@ -269,9 +269,9 @@ class NoScrollProxy(BaseHTTPRequestHandler):
             }).encode("utf-8"))
 
            else:
-                self._set_headers(404)
+               self._set_headers(404)
 
-                self.wfile.write(json.dumps({
+               self.wfile.write(json.dumps({
              "message": "Not Found"
           }).encode("utf-8"))
 
