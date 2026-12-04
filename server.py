@@ -153,10 +153,10 @@ class NoScrollProxy(BaseHTTPRequestHandler):
             self.wfile.write(json.dumps({"message": "Not Found"}).encode("utf-8"))            
         
     
-def do_POST(self):
-    """Handle POST requests for API calls."""
-    if self.path == "/api/log-usage":
-        try:
+    def do_POST(self):
+        """Handle POST requests for API calls."""
+        if self.path == "/api/log-usage":
+            try:
             content_length = int(self.headers['Content-Length'])
             post_data = self.rfile.read(content_length)
             request_data = json.loads(post_data.decode('utf-8'))
@@ -268,12 +268,12 @@ def do_POST(self):
                 "details": str(e)
             }).encode("utf-8"))
 
-    else:
-        self._set_headers(404)
+           else:
+           self._set_headers(404)
 
-        self.wfile.write(json.dumps({
+          self.wfile.write(json.dumps({
             "message": "Not Found"
-        }).encode("utf-8"))
+          }).encode("utf-8"))
 
 
 
